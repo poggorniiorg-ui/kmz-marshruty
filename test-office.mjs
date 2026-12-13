@@ -74,3 +74,12 @@ test('Дата рейса, затем ближайшая будущая, зап�
  data[3].revoked=true;assert.equal(pick(data,days[3]).date,days[2]);
  data[2].expires=0;assert.equal(pick(data,days[3]).date,days[1]);
 });
+test('Следующая точка из выданного рейса, даже если справочник начинается с другой',async()=>{
+ const js=await readFile(new URL('./office.js',import.meta.url),'utf8');
+ const next=Function(js.match(/const nextStop=.*$/m)[0]+'\nreturn nextStop')();
+ const r={points:[{id:'c',n:'Третья'},{id:'a',n:'Первая'},{id:'f',n:'Шестая'}],marks:{}};
+ assert.equal(next(r).id,'c');
+ r.marks[0]='ok';assert.equal(next(r).id,'a');
+ r.marks[1]='no';assert.equal(next(r).id,'f');
+ r.marks[2]='ok';assert.equal(next(r),undefined);
+});

@@ -128,9 +128,10 @@ async function start(signed=false){
     }
     admin=true;app.innerHTML='<section class="message"><img class="brandKmz" src="brand.svg" alt="КМЗ №1"><h2>Загружаю рейсы…</h2></section>';
     await loadRuns();loaded=true;
-    const first=pickDay(runs,tday,q.get('m'));
+    const first=pickDay(runs,tday,all.includes(q.get('m'))?q.get('m'):null);
     if(first)route=first.route;
     await go(route,first?.date||tday);
+    if(!q.has('m'))history.replaceState(null,'','./office.html');
     if(admin&&q.get('devices')==='1')account();
   }catch(e){errorPage(e.message)}
 }
@@ -274,8 +275,9 @@ async function refreshRun(){
 }
 
 function progress(r){const [a,b,c]=stats(r),n=r.stops.length;return '<div class="summary3">'+[[a,'Сдано'],[b,'Не сдано'],[c,'Осталось']].map(x=>'<div><b>'+x[0]+'</b><small>'+x[1]+'</small></div>').join('')+'</div><div class="linebar"><b style="width:'+a*100/n+'%"></b><i style="width:'+b*100/n+'%"></i></div>'}
-function statusPanel(){let r=trip();if(!r)return;let ids=r.stops,first=ids.find(i=>!r.marks[i]);let list=ids.map((i,k)=>{let status=r.marks[i];return tab==='all'||tab==='ok'&&status==='ok'||tab==='wait'&&!status||tab==='no'&&status&&status!=='ok'?row(i,k,'statpoint',r):''}).join('');
-show(r.state==='past'?'Итоги рейса':'Ход рейса','<div class="box"><strong>'+rname(route)+' · '+fmt(date)+' · № '+E(r.code)+'</strong><div style="margin-top:15px">'+progress(r)+'</div><div class="help">'+(first!==undefined?'Следующая · '+E(dir()[first].n):'Все точки отмечены')+'</div></div><div class="fl section wrap" style="gap:5px">'+[['all','Все'],['wait','Осталось'],['ok','Сдано'],['no','Не сдано']].map(([v,n])=>button(n,'statfilter','','mini '+(tab===v?'solid':''),v)).join('')+'</div><div style="margin-top:10px">'+(list||empty('Здесь пока пусто','В этой группе нет точек.','','list'))+'</div>',r.state==='issued'?button('Вид водителя','driverstatus','eye')+button('Ссылка водителю','link','link','solid') :'');if(r.state==='issued')timer=setInterval(request(refreshRun),15000)}
+const nextStop=r=>r.points.find((_,i)=>!r.marks[i]);
+function statusPanel(){let r=trip();if(!r)return;let ids=r.stops,first=nextStop(r);let list=ids.map((i,k)=>{let status=r.marks[i];return tab==='all'||tab==='ok'&&status==='ok'||tab==='wait'&&!status||tab==='no'&&status&&status!=='ok'?row(i,k,'statpoint',r):''}).join('');
+show(r.state==='past'?'Итоги рейса':'Ход рейса','<div class="box"><strong>'+rname(route)+' · '+fmt(date)+' · № '+E(r.code)+'</strong><div style="margin-top:15px">'+progress(r)+'</div><div class="help">'+(first!==undefined?'Следующая · '+E(first.n):'Все точки отмечены')+'</div></div><div class="fl section wrap" style="gap:5px">'+[['all','Все'],['wait','Осталось'],['ok','Сдано'],['no','Не сдано']].map(([v,n])=>button(n,'statfilter','','mini '+(tab===v?'solid':''),v)).join('')+'</div><div style="margin-top:10px">'+(list||empty('Здесь пока пусто','В этой группе нет точек.','','list'))+'</div>',r.state==='issued'?button('Вид водителя','driverstatus','eye')+button('Ссылка водителю','link','link','solid') :'');if(r.state==='issued')timer=setInterval(request(refreshRun),15000)}
 function build(fresh=true){if(trip()&&trip().state!=='draft')return openLink();if(fresh){selection=[...(trip()?.stops||[])];tmp=''}
 show('Выбор точек','<div class="toolbar"><p class="help" style="margin-bottom:11px">'+rname(route)+' · '+fmt(date)+' · по порядку развоза</p>'+search('buildQ',tmp,'Найти точку или улицу')+'<div class="between" style="margin-top:9px">'+button('Вставить список','paste','file','mini')+button('Снять выбор','none','','mini text')+'</div></div><div id="choices"></div>','<div style="width:100%" id="buildBottom"></div>');paintOptions()}
 function paintOptions(){let c=byId('choices');if(!c)return;let text=dir().map((p,i)=>searchMatch(p,tmp)?'<button class="row" data-a="flip" data-v="'+i+'" aria-pressed="'+selection.includes(i)+'"><span class="check '+(selection.includes(i)?'yes':'')+'">'+(selection.includes(i)?I('check'):'')+'</span><div class="flex"><div class="title">'+E(p.n)+'</div>'+(p.addr?'<div class="subtitle">'+E(p.addr)+'</div>':'')+'</div></button>':'').join('');c.innerHTML=text||empty('Не найдено','Поищите по части названия.');byId('buildBottom').innerHTML=selection.length?button('Проверить рейс · '+selection.length,'review','list','solid full'):'<p class="help">Выберите хотя бы одну точку для проверки рейса.</p>'}
@@ -418,7 +420,7 @@ async function checkSession(){
    if(!access.admin){login('Вход на этом устройстве завершён');return}
    if(loading||issuing||!loaded)return;
    const old=tday;tday=msk();next=addDay(tday,1);
-   if(old!==tday&&!panel.open){await loadRuns();await go(route,pickDay(runs,tday,route)?.date||tday);return}
+   if(old!==tday&&!panel.open){await loadRuns();const pin=new URLSearchParams(location.search).get('m'),nearest=pickDay(runs,tday,pin);await go(nearest?.route||route,nearest?.date||tday);if(!pin)history.replaceState(null,'','./office.html');return}
    if(!panel.open&&cur?.id)await refreshRun();
    if(!panel.open&&!cur&&enabled()){
      await loadRuns();

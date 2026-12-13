@@ -1,6 +1,6 @@
 /* Оболочка приложения. API, пароли и заголовки рейса не попадают в Cache Storage. */
 importScripts('./delivery-queue.js');
-const V='kmz-app-v27';
+const V='kmz-app-v28';
 const SHELL=['./','./index.html','./manifest.json','./dispatch-admin.js','./plan-import.js','./office.html','./office.js','./brand.svg','./routes.css','./driver.html','./driver.js','./driver-screen.js','./delivery-queue.js'];
 const paths=new Map(SHELL.map(k=>[new URL(k,self.registration.scope).pathname,k]));
 for(const name of ['office','driver','index'])paths.set(new URL(name,self.registration.scope).pathname,'./'+name+'.html');
@@ -27,7 +27,7 @@ self.addEventListener('fetch',e=>{
  e.respondWith((async()=>{
    const cache=await caches.open(V);
    const hit=await cache.match(p);
-   if(hit&&p!=='./'&&p!=='./index.html'&&p!=='./office.html')return hit;
+   if(hit&&p!=='./'&&p!=='./index.html'&&p!=='./office.html'&&p!=='./office.js')return hit;
    const c=new AbortController(),tm=setTimeout(()=>c.abort(),3300);
    try{const r=await fetch(req,{signal:c.signal});return !r.ok&&hit?hit:r}
    catch{return hit||Response.error()}finally{clearTimeout(tm)}
