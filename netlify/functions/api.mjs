@@ -1,5 +1,5 @@
 import { getStore } from '@netlify/blobs';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { makeRunHandler } from '../lib/runs.mjs';
 
 const handleDispatch = makeRunHandler(getStore);
@@ -38,13 +38,63 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
 });
+
+// Сеанс привязан к этому браузеру. Список устройств не содержит секретов входа.
+const DEVICE='__Host-kmz-device';
+const hash = v => createHash('sha256').update(v).digest('hex');
+const day=86400000;
+const sameSite = req => {
+  const o=req.headers.get('origin'), f=req.headers.get('sec-fetch-site');
+  return (!o || o===new URL(req.url).origin) && (!f || f==='same-origin' || f==='none' || req.method==='GET');
+};
+const cookie=(res,v,seconds)=>{
+  res.headers.set('set-cookie',DEVICE+'='+v+'; Path=/; HttpOnly; Secure; SameSite=Lax'+(seconds!=null?'; Max-Age='+seconds:''));
+  return res;
+};
+const publicName=req=>{
+  const ua=req.headers.get('user-agent')||'';
+  const browser=/Edg/.test(ua)?'Edge':/Firefox|FxiOS/.test(ua)?'Firefox':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Браузер';
+  const os=/Android/.test(ua)?'Android':/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Windows/.test(ua)?'Windows':/Macintosh/.test(ua)?'Mac':/Linux/.test(ua)?'Linux':'';
+  return [browser,os].filter(Boolean).join(' · ');
+};
+const validDeviceId = v => typeof v==='string'&&/^[a-f0-9]{32}$/.test(v);
+const deviceAuth=async(req,store)=>{
+  const v=(req.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(DEVICE+'='))?.slice(DEVICE.length+1)||'';
+  if(!/^[a-f0-9]{32}\.[a-f0-9]{64}$/.test(v)||!sameSite(req)||!PASS())return null;
+  const id=v.split('.')[0],d=await store.get('d-'+id,{type:'json'});
+  if(!d||d.expires<=Date.now()||d.verifier!==hash(v+'|'+PASS()))return null;
+  if(await store.get('off-'+id,{type:'json'}))return null;
+  return {id,v,d};
+};
+const makeSession=async(req,store,remember)=>{
+  const id=randomBytes(16).toString('hex'),v=id+'.'+randomBytes(32).toString('hex');
+  const created=Date.now(),lifetime=remember?365:1;
+  await store.setJSON('d-'+id,{name:publicName(req),created,expires:created+lifetime*day,remember,verifier:hash(v+'|'+PASS())});
+  return v;
+};
+const deviceList=async(store,current)=>{
+  const out=[];
+  for await(const {blobs} of store.list({prefix:'d-',paginate:true})){
+    for(const {key} of blobs){
+      const id=key.slice(2);if(!validDeviceId(id))continue;
+      const d=await store.get(key,{type:'json'});if(!d)continue;
+      if(d.expires<=Date.now()){await store.delete(key);await store.delete('off-'+id);continue}
+      if(await store.get('off-'+id,{type:'json'}))continue;
+      out.push({id,name:d.name,created:d.created,expires:d.expires,remember:d.remember,current:id===current});
+    }
+  }
+  return out.sort((a,b)=>Number(b.current)-Number(a.current)||b.created-a.created);
+};
+
 const handle = async (req) => {
   const url = new URL(req.url);
   const path = url.pathname.replace(/^\/api\/?/, "");
   const routes = getStore("kmz-routes");
   const keysStore = getStore("kmz-keys");
   const photos = getStore("kmz-photos");
+  let device=null;
   const authed = () => {
+    if (device) return true;
     const encoded = req.headers.get("x-pass-encoded");
     if (encoded === null) return isAdmin(req.headers.get("x-pass"));
     try { return isAdmin(decodeURIComponent(encoded)); }
@@ -59,12 +109,34 @@ const handle = async (req) => {
     return !!k && (k === keys.all || k === keys["r" + m]);
   };
   try {
-    if (["dispatch","dispatch-photo","dispatch-status","dispatch-check","dispatch-lookup"].includes(path))
+    const devices=getStore('kmz-devices',{consistency:'strong'});
+    const drv=req.headers.has('x-run-token')&&['dispatch-status','dispatch-photo','dispatch'].includes(path)&&!url.searchParams.has('route')&&!url.searchParams.has('id');
+    if(!drv&&path!=='auth'&&!url.searchParams.has('k'))device=await deviceAuth(req,devices);
+    if(path==='devices'){
+      if(!device)return json({error:'Войдите в управление'},401);
+      if(req.method==='GET')return json({devices:await deviceList(devices,device.id)});
+      if(req.method==='DELETE'){
+        const id=url.searchParams.get('id');
+        if(!validDeviceId(id))return json({error:'Устройство не найдено'},400);
+        await devices.setJSON('off-'+id,{closed:true});
+        return id===device.id?cookie(json({ok:true}),'',0):json({ok:true});
+      }
+    }
+    if(path==='logout'&&req.method==='POST'){
+      if(!sameSite(req))return json({error:'Проверьте адрес сайта'},403);
+      if(device)await devices.setJSON('off-'+device.id,{closed:true});
+      return cookie(json({ok:true}),'',0);
+    }
+    if (["dispatch","dispatch-link","dispatch-photo","dispatch-status","dispatch-check","dispatch-lookup"].includes(path))
       return await handleDispatch({req,url,path,authed,routes,json});
     if (path === "auth" && req.method === "POST") {
       if (!PASS()) return json({ error: "Администратор должен настроить ADMIN_PASS в Netlify" }, 503);
-      const { pass } = await req.json();
-      return json({ ok: isAdmin(pass) });
+      const {pass,remember}=await req.json();
+      if(!isAdmin(pass))return json({ok:false});
+      if(typeof remember!=='boolean')return json({ok:true});
+      if(!sameSite(req))return json({error:'Проверьте адрес сайта'},403);
+      const value=await makeSession(req,devices,remember);
+      return cookie(json({ok:true}),value,remember?365*86400:null);
     }
     if (path === "route") {
       const m = url.searchParams.get("m") || "1";
@@ -114,7 +186,16 @@ const handle = async (req) => {
     }
     if (path === "access" && req.method === "GET") {
       const keys = await getKeys();
-      if (authed()) return json({ routes: ["1", "2", "3", "4", "5", "6"], admin: true });
+      if (authed()){
+        const out=json({routes:['1','2','3','4','5','6'],admin:true});
+        if(device?.d.remember&&device.d.expires<Date.now()+180*day){
+          const revoked=await devices.get('off-'+device.id,{type:'json'});
+          if(revoked)return json({routes:[]});
+          await devices.setJSON('d-'+device.id,{...device.d,expires:Date.now()+365*day});
+          return cookie(out,device.v,365*86400);
+        }
+        return out;
+      }
       if (!keys) return json({ routes: [] });
       const k = url.searchParams.get("k") || "";
       if (!k) return json({ routes: [] });

@@ -2,77 +2,61 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta property="og:title" content="Рейс водителя · КМЗ №1">
 <meta property="og:description" content="Точки доставки в порядке объезда">
 <title>Рейс водителя · КМЗ №1</title>
-<style>
-[hidden]{display:none!important}
-:root{color-scheme:light;--ink:#172638;--muted:#48596a;--line:#dbe4ed;--accent:#1454a2;--tint:#eef5ff;--surface:#fff;--bg:#f2f6fa;--ok:#16613c;--fail:#992d1e}
-*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);margin:0;font:17px/1.45 system-ui,sans-serif}
-main{width:min(100% - 24px,680px);margin:0 auto;padding:20px 0 36px}
-header{padding:6px 5px 12px}.brand,.eyebrow{color:var(--accent);font-weight:750;font-size:.87rem;letter-spacing:.025em}
-h1{margin:.25rem 0 .35rem;font-size:clamp(1.45rem,6vw,2rem);line-height:1.15}
-h2,h3{line-height:1.22;margin:0;overflow-wrap:anywhere}
-p{margin:.4rem 0;color:var(--muted);overflow-wrap:anywhere}
-progress{appearance:none;width:100%;height:8px;border:0;border-radius:10px;background:#dfe9f4;overflow:hidden;display:block;margin-top:12px}
-progress::-webkit-progress-bar{background:#dfe9f4}
-progress::-webkit-progress-value{background:var(--accent);border-radius:10px}
-progress::-moz-progress-bar{background:var(--accent);border-radius:10px}
-#next:not(:empty),#routeList{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
-#next:not(:empty){border-top:4px solid var(--accent);box-shadow:0 4px 20px #112b480a}
-#next h2{font-size:1.2rem;margin-top:.3rem}.address{font-size:1.02rem;font-weight:650;color:var(--ink)}
-#next .address{font-size:clamp(1.3rem,6vw,1.78rem);line-height:1.2;margin:.55rem 0 .75rem}.note{white-space:pre-wrap;padding:8px 11px;background:var(--tint);border-radius:8px}
-a,button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 12px;border-radius:9px;font:inherit;text-align:center;text-decoration:none;overflow-wrap:anywhere;background:#f7f9fc;color:var(--ink);border:1px solid var(--line);cursor:pointer}
-button:disabled{opacity:.65;cursor:wait}
-a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions>*{flex:1 1 auto}
-.photoButton img{width:52px;height:42px;object-fit:cover;border-radius:6px}.photoButton span{min-width:0}
-.actions input{width:100%;min-width:0;min-height:44px;font:inherit;padding:8px;border:1px solid #9baac0;border-radius:8px}
-.inline-menu{margin-top:8px}.inline-menu summary{display:list-item;padding:8px 2px}.inline-menu .actions>*{flex:0 1 auto}
-summary{cursor:pointer;min-height:44px;padding:11px 0;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
-#routeList{margin-top:14px;padding-block:4px}
-#stops{list-style:none;padding:0;margin:0 0 8px}
-#stops>li{border-top:1px solid var(--line);padding:12px 0}
-#stops h3{font-size:1.04rem}
-#stops .completed{padding-block:3px}
-.completed summary{font-size:.95rem}
-.doneTag{color:var(--ok);font-weight:700}.failTag{color:var(--fail);font-weight:700}
-.listNote,.subtle{font-size:.9rem}.listNote{display:block;color:var(--muted);font-weight:500}
-#report:empty{display:none}#report{margin-top:8px;color:var(--fail);font-weight:650;overflow-wrap:anywhere}
-#photoDialog{width:min(calc(100% - 24px),730px);max-height:calc(100% - 24px);padding:12px;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:var(--surface)}
-#photoDialog::backdrop{background:#101d32c4}#photoDialog button{display:flex;margin:0 0 8px auto}
-#photoDialog img{display:block;max-width:100%;max-height:76vh;object-fit:contain;margin:auto}
-@media(max-width:380px){#next:not(:empty),#routeList{padding-inline:12px}a,button{padding-inline:9px}}
-
-:root{--accent:#194b84;--bg:#eef2f7;--tint:#edf4ff}
-header{border-radius:16px;padding:15px 16px 16px;background:#1b2739;color:white;margin-bottom:12px;box-shadow:0 6px 24px #16233822}
-header .brand,header p,header .eyebrow{color:#e0ebf9}
-header progress,header progress::-webkit-progress-bar{background:#425166}
-header progress::-webkit-progress-value{background:#91c6fb}
-header progress::-moz-progress-bar{background:#91c6fb}
-#next:not(:empty){border-top:1px solid var(--line);box-shadow:0 6px 24px #16233810}
-#next .hours{display:inline-block;font-weight:650;border-radius:7px;background:#ecf0f5;padding:4px 8px}
-#next .eyebrow{font-variant-numeric:tabular-nums}
-#next .primary{flex-basis:100%;min-height:49px;font-size:1.08rem}
-#next .photoButton{justify-content:flex-start;min-height:46px}
-#next .photoButton img{width:64px;height:49px}
-#next .note{border-inline-start:3px solid #7099c3}
-#routeList{border-radius:13px}
-</style>
-<script src="./driver.js" defer></script>
-</head>
-<body>
-<main>
-<header><strong class="brand">КМЗ №1</strong><h1 id="title">Рейс водителя</h1><p id="previewLabel" class="eyebrow" hidden>Предпросмотр · отметки не сохраняются</p><p id="summary" role="status">Загружаю рейс…</p><progress id="progress" aria-label="Сдано точек" hidden></progress></header>
-<section id="next" aria-label="Следующая точка"></section>
+<link rel="stylesheet" href="./routes.css"><link rel="icon" href="./brand.svg">
+<meta name="theme-color" content="#102f2b">
+<script defer src="./delivery-queue.js"></script>
+<script defer src="./driver-screen.js"></script>
+<script defer src="./driver.js"></script>
+</head><body>
+<div id="app"><section class="message"><img src="brand.svg" class="brandKmz" alt="КМЗ №1"><h2>Открываю рейс…</h2></section></div>
+<dialog id="panel" aria-labelledby="pTitle"></dialog>
 <p id="report" role="status"></p>
-<details id="routeList" hidden><summary id="routeSummary">Все точки по порядку</summary><ol id="stops" aria-label="Все точки рейса"></ol></details>
-<dialog id="photoDialog" aria-label="Фото места выгрузки"><form method="dialog"><button>Закрыть фото</button></form><img id="fullPhoto" alt=""></dialog>
+<dialog id="photoDialog" aria-label="Фото места выгрузки"><form method="dialog"><button class="btn">Закрыть фото</button></form><img id="fullPhoto" alt=""></dialog>
 <noscript><p>Включите JavaScript, чтобы открыть рейс.</p></noscript>
-</main>
-</body>
-</html>
+<template id="night"><div class="art" aria-hidden="true"><svg viewBox="0 0 510 232" preserveAspectRatio="xMaxYMax meet" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="gold" x2="0.35" y2="1"><stop stop-color="#ffdc76"/><stop offset="1" stop-color="#eaaa32"/></linearGradient>
+<linearGradient id="box" x2="0.12" y2="1"><stop stop-color="#fffef8"/><stop offset="1" stop-color="#ece9dc"/></linearGradient>
+<linearGradient id="glass" x2="1" y2="0.7"><stop stop-color="#4a7570"/><stop offset="1" stop-color="#122e2c"/></linearGradient>
+<pattern id="window" width="10" height="11" patternUnits="userSpaceOnUse"><rect x="3" y="2" width="4" height="6" rx="0.6" fill="#e5d0a4" opacity=".7"/></pattern>
+<g id="wheel"><circle r="19" fill="#102e2c"/><circle r="13.5" fill="#47605a"/><circle r="11.5" fill="#d0d4bf"/><circle r="8" fill="#9dada0"/><circle r="5.2" fill="#284341"/><path fill="#faf6e6" d="M-3-8h6v2h-6zM-3 6h6v2h-6z"/></g>
+<g id="tree"><path fill="#99ae87" d="M-13 0C-22-18-10-40-3-49Q0-54 4-49C15-31 19-10 12 0Z"/><path d="M0 10V-34M-8-24L0-16L8-28" fill="none" stroke="#6c8c78" stroke-width="2.6" stroke-linecap="round"/></g></defs>
+<circle cx="344" cy="98" r="81" fill="#ffd367" opacity=".85"/>
+<g fill="#649181"><path d="M62 55h96c-4-10-13-14-27-12-13-23-47-14-48 4-10-1-14 1-21 8Z"/><path d="M380 49h100q-2-12-20-11c-10-19-32-19-40-4q-11-5-18 5-15-1-22 10Z"/><path d="M195 23h54c-6-7-12-5-15-5-6-10-21-9-25 0-7 0-10 1-14 5Z"/></g>
+<path d="M4 155h31v-43h19V91h13v-8h9v8h17v37h12V72h28v55h16v-22h23V81h25v44h164v-4h35V84h11V72h21v46h19V82h15v-7h6V58h14v17h12v27h17v93H4Z" fill="#437465"/>
+<path fill="url(#window)" d="M59 92h33v36H59zM105 74h28v53h-28zM399 85h29v43h-29zM451 82h40v54h-40z"/>
+<path d="M0 171Q87 130 168 147L346 146Q451 112 510 142V232H0Z" fill="#3b6b5c"/>
+<use href="#tree" transform="translate(79 161) scale(.93)"/><use href="#tree" transform="translate(112 166) scale(1.42)"/><use href="#tree" transform="translate(436 156) scale(1.14)"/><use href="#tree" transform="translate(469 157) scale(1.66)"/>
+<path d="M0 187Q67 150 179 165L364 170Q447 147 510 155V232H0Z" fill="#51826c"/>
+<path d="M0 191Q251 155 510 173V232H0Z" fill="#2a5a52"/>
+<path d="M57 202L113 200M151 199L205 197M377 194L438 192M470 191H514" stroke="#c5ddcd" stroke-width="3.3"/>
+<g transform="translate(14 -1)"><ellipse cx="271" cy="186" rx="176" ry="9" fill="#676f56" opacity=".28"/>
+<g transform="skewY(-2.3)">
+<path d="M130 161H393L402 180H122Z" fill="#132c2b"/>
+<path fill="#a1afa1" d="M231 77L246 66H395L405 76V172H231Z"/>
+<rect x="228" y="69" width="171" height="104" rx="6" fill="url(#box)" stroke="#bdbca4" stroke-width="1.5"/>
+<path d="M232 150Q262 133 309 151T395 145V170H232Z" fill="#edd071"/>
+<path d="M232 156Q261 142 307 156T395 151V170H232Z" fill="#356359"/>
+<path d="M233 163Q267 148 307 163T395 157V171H233Z" fill="#174039"/>
+<rect x="235" y="75" width="157" height="92" rx="3.6" fill="none" stroke="#7f8b79" opacity=".35"/>
+<g fill="#173d37"><path d="M254 119c0-5 7-14 12-21 3 8 11 16 11 21a11.5 11.5 0 1 1-23 0Z"/><path d="M258 119q0 6 6 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+<text x="284" y="124" font-family="Arial,sans-serif" font-weight="900" font-size="22" letter-spacing="-1">КМЗ №1</text></g>
+<rect x="235" y="175" width="49" height="10" rx="2" fill="#6f8277"/><path d="M122 163V141l22-9 22-39q3-5 9-5h42q8 0 8 7v84h-24q-6-22-26-22t-25 21h-27q-6 0-6-6v-7z" fill="url(#gold)" stroke="#b68a39"/>
+<path d="M172 100h36q4 0 4 5v29h-55z" fill="url(#glass)"/><path d="M166 98l-17 36-6 2 19-37z" fill="#294c47"/>
+<path d="M174 102h20l-25 29h-8zM200 103h6l-22 28h-6z" fill="#b6d5bd" opacity=".28"/>
+<path d="M213 139v30h-12q-7-15-26-15l-5-14z" fill="none" stroke="#bf933c"/><rect x="198" y="141" width="12" height="3.5" rx="1.75" fill="#1a3934"/>
+<path d="M119 167h31l-4 13h-27q-7 0-7-6t7-7Z" fill="#25443d"/>
+<path d="M120 150l15-3-2 9-14 2z" fill="#fff7d0"/><path d="M120 159l11-1v5l-11 1Z" fill="#f58a2b"/>
+<path d="M157 138v-12l-6-3" fill="none" stroke="#153833" stroke-width="3"/><rect x="147" y="116" width="10" height="13" rx="3.5" fill="#173c36"/>
+<rect x="389" y="171" width="20" height="9" rx="2" fill="#314a42"/><rect x="398" y="150" width="6" height="14" rx="2" fill="#c56538"/>
+<path d="M152 178a23 23 0 0 1 46 0M326 178a23 23 0 0 1 46 0" fill="#536359" stroke="#233c35" stroke-width="2"/>
+<use href="#wheel" x="175" y="178"/><use href="#wheel" x="349" y="178"/>
+</g></g>
+<path d="M291 37l6 3 5-6m-45 14 5 3 5-5m-27-7 4 2 4-3" stroke="#a1c5b5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></template>
+</body></html>

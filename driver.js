@@ -264,7 +264,9 @@ function render() {
     mark(stop, li, details(stop, li), state);
   });
 }
-if (preview) {
+if (window.startDrive) {
+  window.startDrive();
+} else if (preview) {
   $('previewLabel').hidden = false;
   $('summary').textContent = 'Загружаю предпросмотр…';
   if (parent === window) {

@@ -2,6 +2,14 @@
 <html lang="ru" data-theme="light">
 <head>
 <script>(function(){if(/github\.io$/.test(location.hostname)){var f=location.pathname.split('/').pop()||'';location.replace('https://glistening-narwhal-c13cfe.netlify.app/'+f+location.search+location.hash)}})();</script>
+<script>
+(function(){
+  const q=new URLSearchParams(location.search);
+  if(!q.has('k')&&q.get('edit')!=='1'&&q.get('view')!=='1'&&!location.hostname.endsWith('github.io')){
+    location.replace('./office.html'+location.search);
+  }
+})();
+</script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -306,13 +314,19 @@ body:has(.sheet.open){overflow:hidden}
 @media(max-width:420px){.dispatch-lookup{display:grid}.dispatch-lookup .mini{justify-self:start}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
+<style>
+#mapBtn,#navBtn,#adminBar,#shareBtn,.dact [data-do="map"],.dact [data-do="go"],.dact [data-do="share"],#dispatchHome{display:none!important}
+#dock:has(#menuBtn[style*="none"]){display:none!important}
+#backoffice{border:1px solid #265948;padding:9px 12px;color:white;background:#175443;border-radius:12px;font-weight:650}
+:root{--accent:#206749;--solid:#143a31;--onsolid:#fff}
+</style>
 </head>
 <body>
 
 <header>
   <div class="hrow">
     <button class="hburger" id="burger" aria-label="Меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-    <select class="route-pick" id="routePick"></select>
+    <button id="backoffice" hidden onclick="location.assign('./office.html?m='+encodeURIComponent(route))">← Рейсы</button><select class="route-pick" id="routePick"></select>
     <button class="icon-btn" id="mapBtn" title="Карта">🗺</button>
     <button class="icon-btn" id="themeBtn" title="Тема">☾</button>
     <button class="icon-btn" id="adminBtn" title="Редактирование">🔒</button>
@@ -328,7 +342,7 @@ body:has(.sheet.open){overflow:hidden}
 <div class="meta" id="meta"></div>
 <div class="bar offline" id="offBar" style="display:none"><span>Нет связи — показан сохранённый маршрут</span></div>
 <div class="bar admin" id="adminBar" style="display:none">
-  <span id="adminHint">Тап — правка · ✓ — сегодня · ⋮ — действия</span>
+  <span id="adminHint">Справочник</span>
   <button style="color:var(--accent);font-weight:600" onclick="exitAdmin()">Выйти</button>
 </div>
 
@@ -375,7 +389,7 @@ body:has(.sheet.open){overflow:hidden}
     <button data-do="map"><i>🗺</i>Карта маршрута</button>
     <button data-do="go"><i>🚚</i>Поехали — в Яндекс.Карты</button>
     <button data-do="share"><i>🔗</i>Ссылка водителю</button>
-    <button data-do="admin"><i>🔒</i>Редактирование</button>
+    <button data-do="admin"><i>🔒</i>Вход и устройства</button>
   </div></div>
   <div><div class="dl">Оформление</div><div class="tseg"><button data-th="light">Светлая</button><button data-th="dark">Тёмная</button></div></div>
 </aside>
@@ -398,19 +412,19 @@ const ROUTES=[{id:'1',name:'1 Краснодар'},{id:'2',name:'2 Красно�
 const REASONS=['Закрыто','Нет денег','Отказ','Не заказывали','Не доехал'];
 
 const Q=new URLSearchParams(location.search);
-let route=Q.get('m')||'1';
+let route=ROUTES.some(r=>r.id===Q.get('m'))?Q.get('m'):'1';
 let akey=Q.get('k')||(function(){try{return localStorage.getItem('kmz_k')||''}catch(e){return''}})();
-if(Q.get('k')){try{localStorage.setItem('kmz_k',Q.get('k'))}catch(e){}}
+if(Q.get('edit')==='1')akey='';if(Q.get('k')){try{localStorage.setItem('kmz_k',Q.get('k'))}catch(e){}}
 let myRoutes=null;
 const kq=(sep)=>akey?sep+'k='+encodeURIComponent(akey):'';
-const hdr=()=>pass?{'x-pass-encoded':encodeURIComponent(pass)}:{};
+const hdr=()=>({});
 let list=[], plan=null, tpl=null, st={}, visits=null;
 let admin=false, query='', offline=false, tab='day', dirty=false;
 let sel=new Set(), allRoutes=null, lastDel=null, loading=true;
 
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let pass=(()=>{try{return sessionStorage.getItem('kmz_pass')||''}catch(e){return''}})();
-const setPass=v=>{pass=v;try{v?sessionStorage.setItem('kmz_pass',v):sessionStorage.removeItem('kmz_pass')}catch(e){}};
+let pass='';
+const setPass=()=>{pass='';try{sessionStorage.removeItem('kmz_pass')}catch{}};
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const hhmm=iso=>{try{const d=new Date(iso);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}catch(e){return''}};
@@ -446,8 +460,8 @@ async function loadStatic(m){
   return await r.json();
 }
 
-const cacheKey=m=>'kmz_cache_v2_'+m+'_'+(pass?'admin':(akey||'public'));
-function showCached(){
+const cacheKey=m=>'kmz_cache_v2_'+m+'_'+(admin?'admin':(akey||'public'));
+function showCached(){if(admin||Q.get('edit')==='1')return false;
   try{
     const c=JSON.parse(LS.get(cacheKey(route))||'null');
     if(c&&c.stops&&c.stops.length){
@@ -470,9 +484,9 @@ async function loadRoute(){
     ]);
     clearTimeout(tmo);
     if(requested!==route) return;
-    if(r.error){LS.set(cacheKey(requested),null);offline=false;noAccess(r.error);return}
+    if(r.error){if(Q.get('edit')==='1'){location.replace('./office.html?m='+encodeURIComponent(route));return}LS.set(cacheKey(requested),null);offline=false;noAccess(r.error);return}
     list=r.stops||[]; plan=r.day||null; tpl=r.tpl||null; st=s2.st||{}; offline=false; visits=null;
-    LS.set(cacheKey(route),JSON.stringify({stops:list,day:plan,tpl}));
+    if(!admin&&Q.get("edit")!=="1")LS.set(cacheKey(route),JSON.stringify({stops:list,day:plan,tpl}));
   }catch(e){
     if(requested!==route) return;
     // Do not use public data as fallback on the protected Netlify origin.
@@ -485,12 +499,12 @@ async function loadRoute(){
         st=readLocalStatus();
         if(!planIds()) tab='all';
         loading=false;
-        LS.set(cacheKey(route),JSON.stringify({stops:list,day:plan,tpl}));
+        if(!admin&&Q.get("edit")!=="1")LS.set(cacheKey(route),JSON.stringify({stops:list,day:plan,tpl}));
         render(); return;
       }
     }catch(_){}
     offline=true;
-    if(!hadCache){
+    if(!hadCache&&!admin&&Q.get("edit")!=="1"){
       try{const c=JSON.parse(LS.get(cacheKey(route))||'{}');list=c.stops||[];plan=c.day||null;tpl=c.tpl||null}catch(_){list=[];plan=null}
     }
     loading=false;
@@ -511,7 +525,7 @@ async function push(){
     body:JSON.stringify({stops:list,day:plan,tpl})});
   if(!r.ok){const e=await r.json().catch(()=>({}));dirty=true;render();throw new Error(e.error||'Не сохранилось')}
   dirty=false; allRoutes=null;
-  LS.set(cacheKey(route),JSON.stringify({stops:list,day:plan,tpl}));
+  if(!admin&&Q.get("edit")!=="1")LS.set(cacheKey(route),JSON.stringify({stops:list,day:plan,tpl}));
 }
 function readLocalStatus(){
   try{return JSON.parse(LS.get('st_'+route+'_'+today())||'{}')}catch(e){return {}}
@@ -570,18 +584,18 @@ function fillPicker(){
   else {pick.style.pointerEvents='';pick.style.backgroundImage=''}
 }
 async function initRoutes(){
-  if(akey||pass){
+  {
     try{
       const c=new AbortController(); const t=setTimeout(()=>c.abort(),6000);
       const d=await fetch('/api/access'+kq('?'),{cache:'no-store',headers:hdr(),signal:c.signal}).then(x=>x.json());
       clearTimeout(t);
-      if(pass && d.admin===true){admin=true;render();}
+      if(d.admin===true){admin=true;document.getElementById('backoffice').hidden=false;render();}
       if(Array.isArray(d.routes)&&d.routes.length&&d.routes.length<ROUTES.length) myRoutes=d.routes.slice().sort();
     }catch(e){}
   }
   fillPicker();
 }
-pick.onchange=e=>{route=e.target.value;history.replaceState(null,'','?m='+route);selClear();
+pick.onchange=e=>{route=e.target.value;history.replaceState(null,'','?'+(admin?'edit=1&':'view=1&')+'m='+route);selClear();
   document.getElementById('list').innerHTML='<div class="empty">Загружаю маршрут…</div>';loadRoute()};
 let _sT=null;
 document.getElementById('search').oninput=e=>{
@@ -630,7 +644,7 @@ function render(){
   ob.style.display=(offline||dirty)?'flex':'none';
   ob.firstElementChild.textContent=dirty?'Правка не ушла на сервер — проверьте связь':(staticMode?'Режим просмотра: данные из файлов':'Нет связи — показан сохранённый маршрут');
   if(staticMode) ob.style.display='flex';
-  document.getElementById('adminHint').textContent=(tab==='day'&&ids)?'⠿ — порядок объезда на сегодня':'Тап — правка · ✓ — сегодня · ⋮ — действия';
+  document.getElementById('adminHint').textContent=(tab==='day'&&ids)?'⠿ — порядок объезда на сегодня':'Справочник';
 
   let html=vis.length?vis.map(s=>row(s,ord.indexOf(s)+1)).join(''):
     `<div class="empty">${(loading&&!list.length)?'Загружаю маршрут…':(query?'В этом маршруте не найдено':(tab==='day'?(ids?'На сегодня точек не отмечено':('План на сегодня не задан.<br>Все точки — на соседней вкладке.')):'В маршруте пока нет точек'))}</div>`;
@@ -1315,7 +1329,7 @@ async function autoCoords(){
 /* ---------- вход ---------- */
 document.getElementById('adminBtn').onclick=async()=>{
   if(staticMode){toast('Этот адрес только для просмотра. Правки — в основном приложении');return}
-  if(admin){exitAdmin();return}
+  if(admin){location.assign('./office.html?m='+encodeURIComponent(route)+'&devices=1');return}
   if(pass&&await tryPass(pass)) return;
   const card=document.getElementById('card');
   card.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="login-title" aria-describedby="login-info">
@@ -1357,9 +1371,9 @@ document.getElementById('adminBtn').onclick=async()=>{
 async function tryPass(p,report=toast){
   if(!p) return false;
   try{
-    const r=await fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pass:p})});
+    const r=await fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pass:p,remember:true})});
     const d=await r.json();
-    if(d.ok){admin=true;setPass(p);closeSheet();toast('Тап — правка · ⋮ — действия');
+    if(d.ok){admin=true;setPass('');closeSheet();toast('Вход выполнен');
       myRoutes=null;akey='';try{localStorage.removeItem('kmz_k')}catch(e){}
       fillPicker();document.getElementById('dock').style.display='flex';
       await loadRoute();try{initRoutes()}catch(e){}return true}
@@ -1369,7 +1383,7 @@ async function tryPass(p,report=toast){
   }catch(e){report('Нет связи с сервером. Попробуйте ещё раз.')}
   return false;
 }
-function exitAdmin(){admin=false;setPass('');selClear();render()}
+async function exitAdmin(){if((await fetch('/api/logout',{method:'POST'})).ok)location.replace('./office.html')}
 
 /* ---------- маршрут ---------- */
 function dist(a,b){
@@ -1524,9 +1538,9 @@ document.addEventListener('visibilitychange',()=>{
 });
 try{Object.keys(localStorage).filter(k=>k.startsWith('done_')).forEach(k=>localStorage.removeItem(k))}catch(e){}
 fillPicker();
-render();
-loadRoute();
-try{ initRoutes(); }catch(e){}
+if(Q.get('edit')==='1'||Q.get('view')==='1'||Q.has('k')){
+  render();initRoutes().then(loadRoute).then(()=>{const id=Q.get('point');if(admin&&id&&/^[\w-]{1,100}$/.test(id)&&list.some(s=>s.id===id))openEdit(id)});
+}
 setTimeout(()=>{
   const el=document.getElementById('list');
   if(el&&el.textContent.indexOf('Загружаю')>=0)
